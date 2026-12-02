@@ -94,8 +94,9 @@ const stageNames=[
 ];
 let words=[], stage=0, answers={}, peeked={};
 function parseWords(raw){
- return raw.split(/\n/).map(x=>x.trim()).filter(Boolean).map(line=>{
-  let p=line.split(/\s+[—–-]\s+|\t|;/);
+ return raw.split(/
+/).map(x=>x.trim()).filter(Boolean).map(line=>{
+  let p=line.split(/\s+[—–-]\s+|	|;/);
   if(p.length<2)return null;
   return {en:p[0].trim(),ru:p.slice(1).join(" — ").trim()};
  }).filter(x=>x&&x.en&&x.ru);
@@ -105,7 +106,28 @@ function load(){try{let s=JSON.parse(localStorage.getItem("vf_state")||"null");i
 function key(s,i){return s+"_"+i}
 function sourceFor(s,w){return s===2||s===4||s===6?w.en:s===3||s===5||s===7?w.ru:(s===0?w.en:w.ru)}
 function targetFor(s,w){return s===2||s===4||s===6?w.ru:s===3||s===5||s===7?w.en:(s===0?w.en:w.ru)}
-function norm(x){return (x||"").toLowerCase().trim().replace(/[.,!?;:]/g,"").replace(/\s+/g," ")}
+function norm(x){return (x||"").toLowerCase().trim().replace(/[.!?;:]/g,"").replace(/\s+/g," ")}
+function checkAnswer(val, target){
+  let nv = norm(val), nt = norm(target);
+  if(!nv || !nt) return false;
+  if(nv === nt) return true;
+  let vParts = nv.split(/\s*[,/]\s*/).filter(Boolean);
+  let tParts = nt.split(/\s*[,/]\s*/).filter(Boolean);
+  if(vParts.length > 1 && vParts.length === tParts.length){
+    return [...vParts].sort().join("|") === [...tParts].sort().join("|");
+  }
+  return false;
+}
+function hintFor(s, i){
+  const w = words[i];
+  if(s === 2) return { label: "Предыдущее английское слово", val: w.en };
+  if(s === 3) return { label: "Предыдущий английский перевод", val: w.en };
+  if(s === 4) return { label: "Предыдущий английский оригинал", val: w.en };
+  if(s === 5) return { label: "Предыдущий английский перевод", val: w.en };
+  if(s === 6) return { label: "Предыдущий английский оригинал", val: w.en };
+  if(s === 7) return { label: "Предыдущий английский перевод", val: w.en };
+  return { label: "", val: "" };
+}
 function render(){
  $("setup").classList.add("hidden");$("summary").classList.add("hidden");$("study").classList.remove("hidden");
  $("stageLabel").textContent=`КОЛОНКА ${stage+1} ИЗ 8`;
@@ -115,12 +137,12 @@ function render(){
  let completed=words.filter((w,i)=>answers[key(stage,i)]!==undefined&&answers[key(stage,i)]!=="").length;
  let pct=Math.round(completed/words.length*100);$("stagePct").textContent=pct+"%";$("bar").style.width=pct+"%";
  $("wordList").innerHTML=words.map((w,i)=>{
-  let prompt=sourceFor(stage,w), val=answers[key(stage,i)]||"", initial=stage<2;
+  let prompt=sourceFor(stage,w), val=answers[key(stage,i)]||"";
   let feedback="";
-  if(stage>=2&&val){let ok=norm(val)===norm(targetFor(stage,w));feedback=`<div class="feedback ${ok?'correct':'incorrect'}">${ok?'✓ Верно':'Ответ записан. Сверь с правильным вариантом при проверке.'}</div>`}
-  let previous = stage >= 2 ? (stage === 2 ? w.ru : (answers[key(stage-1,i)] || "")) : "";
-  let hintBtn=stage>=2?`<button class="ghost" style="padding:7px 10px" onclick="peek(${i})">Подсмотреть предыдущую колонку</button>`:"";
-  let hint=peeked[key(stage,i)]?`<div class="peekbox">Предыдущая колонка: <b>${escapeHtml(previous || "Запись в предыдущей колонке отсутствует")}</b></div>`:"";
+  if(stage>=2&&val){let ok=checkAnswer(val,targetFor(stage,w));feedback=`<div class="feedback ${ok?'correct':'incorrect'}">${ok?'✓ Верно':'Ответ записан. Сверь с правильным вариантом при проверке.'}</div>`}
+  let hObj = stage >= 2 ? hintFor(stage, i) : { label: "", val: "" };
+  let hintBtn=stage>=2?`<button class="ghost" style="padding:7px 10px" onclick="peek(${i})">Подсмотреть</button>`:"";
+  let hint=peeked[key(stage,i)]?`<div class="peekbox">${escapeHtml(hObj.label)}: <b>${escapeHtml(hObj.val || "Запись отсутствует")}</b></div>`:"";
   let answerField = stage < 2
     ? `<div class="answer small">${stage===0?'Запомни английское слово':'Запомни русский перевод'}</div>`
     : `<div class="answer"><input value="${escapeAttr(val)}" placeholder="Введи свой ответ" oninput="setAnswer(${i},this.value)">${feedback}${hint}</div>`;
@@ -129,7 +151,7 @@ function render(){
  $("backBtn").disabled=stage===0;$("nextBtn").textContent=stage===7?"Завершить →":"Следующая колонка →";
  $("peekAll").classList.add("hidden");
 }
-function setAnswer(i,v){answers[key(stage,i)]=v;save();let row=$("wordList").children[i];let fb=row.querySelector(".feedback");if(stage>=2){let ok=norm(v)===norm(targetFor(stage,words[i]));if(v.trim()){if(!fb){fb=document.createElement("div");fb.className="feedback";row.querySelector(".answer").appendChild(fb)}fb.className="feedback "+(ok?"correct":"incorrect");fb.textContent=ok?"✓ Верно":"Пока не совпадает";}else if(fb)fb.remove()}let c=words.filter((w,j)=>answers[key(stage,j)]!==undefined&&answers[key(stage,j)]!=="").length;$("stagePct").textContent=Math.round(c/words.length*100)+"%";$("bar").style.width=Math.round(c/words.length*100)+"%"}
+function setAnswer(i,v){answers[key(stage,i)]=v;save();let row=$("wordList").children[i];let fb=row.querySelector(".feedback");if(stage>=2){let ok=checkAnswer(v,targetFor(stage,words[i]));if(v.trim()){if(!fb){fb=document.createElement("div");fb.className="feedback";row.querySelector(".answer").appendChild(fb)}fb.className="feedback "+(ok?"correct":"incorrect");fb.textContent=ok?"✓ Верно":"Пока не совпадает";}else if(fb)fb.remove()}let c=words.filter((w,j)=>answers[key(stage,j)]!==undefined&&answers[key(stage,j)]!=="").length;$("stagePct").textContent=Math.round(c/words.length*100)+"%";$("bar").style.width=Math.round(c/words.length*100)+"%"}
 function peek(i){peeked[key(stage,i)]=true;save();render()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function escapeAttr(s){return escapeHtml(s)}
@@ -137,11 +159,11 @@ function showSummary(){
  $("study").classList.add("hidden");$("summary").classList.remove("hidden");
  let total=0,correct=0;
  $("summaryList").innerHTML=words.map((w,i)=>{
-  let hits=0,tries=0;for(let s=2;s<8;s++){let a=answers[key(s,i)];if(a){tries++;if(norm(a)===norm(targetFor(s,w)))hits++}}
+  let hits=0,tries=0;for(let s=2;s<8;s++){let a=answers[key(s,i)];if(a){tries++;if(checkAnswer(a,targetFor(s,w)))hits++}}
   total+=tries;correct+=hits;
   return `<div class="wordrow"><div><b>${escapeHtml(w.en)}</b><div class="translation">${escapeHtml(w.ru)}</div></div><div>${hits} из 6 совпадений</div><div class="chip">${hits>=5?'Уверенно':hits>=3?'Повторить':'Закрепить'}</div></div>`
  }).join("");
- $("summaryText").textContent=`Правильных ответов: ${correct} из ${total}. Результат показывает совпадение с точным вариантом написания.`;
+ $("summaryText").textContent=`Правильных ответов: ${correct} из ${total}. Результат показывает совпадение с правильным вариантом.`;
  save();
 }
 $("startBtn").onclick=()=>{
@@ -149,20 +171,28 @@ $("startBtn").onclick=()=>{
  if(!parsed.length){alert("Добавь слова в формате: английское слово — русский перевод.");return}
  words=parsed;stage=0;answers={};peeked={};save();render();
 };
-$("exampleBtn").onclick=()=>$("wordInput").value="to figure out — выяснить, разобраться\nto run out of — закончиться\n to put off — откладывать\nlook after — присматривать за\npick up — забрать, подобрать";
+$("exampleBtn").onclick=()=>$("wordInput").value="to figure out — выяснить, разобраться
+to run out of — закончиться
+to put off — откладывать
+look after — присматривать за
+pick up — забрать, подобрать";
 $("nextBtn").onclick=()=>{if(stage<7){stage++;save();render()}else showSummary()};
 $("backBtn").onclick=()=>{if(stage>0){stage--;render()}};
 $("peekAllBtn").onclick=()=>{
  let box=$("peekAll");box.classList.toggle("hidden");
- let prevStage=stage-1;
- let label=prevStage===0?"Колонка 1 · English":prevStage===1?"Колонка 2 · Русский":`Колонка ${prevStage+1} · ответы предыдущего этапа`;
- box.innerHTML="<b>"+label+"</b><br>"+words.map((w,i)=>{
-   let v=prevStage===0?w.en:prevStage===1?w.ru:(answers[key(prevStage,i)]||"—");
-   return `${escapeHtml(v)}`;
- }).join("<br>");
+ if(stage < 2){
+   let prevStage=stage-1;
+   let label=prevStage===0?"Колонка 1 · English":"Колонка 2 · Русский";
+   box.innerHTML="<b>"+label+"</b><br>"+words.map((w,i)=>escapeHtml(prevStage===0?w.en:w.ru)).join("<br>");
+ } else {
+   let label=hintFor(stage, 0).label;
+   box.innerHTML="<b>"+escapeHtml(label)+"</b><br>"+words.map((w,i)=>escapeHtml(hintFor(stage,i).val||"—")).join("<br>");
+ }
 };
 $("againBtn").onclick=()=>{stage=0;answers={};peeked={};save();render()};
-$("editBtn").onclick=()=>{$("summary").classList.add("hidden");$("setup").classList.remove("hidden");$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("\n")};
-if(load()){$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("\n");render()}
+$("editBtn").onclick=()=>{$("summary").classList.add("hidden");$("setup").classList.remove("hidden");$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("
+")};
+if(load()){$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("
+");render()}
 </script>
 </body></html>
