@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f1">
+<title>VOCABULARY FOLD</title>
+<style>
+:root{--bg:#f6f5f1;--paper:#fff;--ink:#242521;--muted:#77796f;--line:#e7e5dd;--accent:#5d705e;--soft:#edf1eb;--bad:#f8ece9;--good:#eaf2e9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:900px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+.brand{font-size:13px;letter-spacing:.18em;font-weight:750}.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 10px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;letter-spacing:-.04em;margin:0 0 10px}.sub{color:var(--muted);max-width:600px;margin:0 0 26px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}
+h2{font-size:19px;margin:0 0 6px;letter-spacing:-.02em}.hint{font-size:13px;color:var(--muted);margin:0 0 16px}
+textarea,input{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;outline:none}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #5d705e18}
+textarea{min-height:150px;resize:vertical}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+button{border:0;border-radius:10px;padding:11px 16px;font:600 14px inherit;cursor:pointer;background:var(--accent);color:white}
+button.secondary{background:var(--soft);color:var(--ink)}button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+.progress{height:6px;background:#ecebe5;border-radius:10px;overflow:hidden;margin:12px 0 20px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:14px 0 20px}
+.step{padding:9px 3px;border:1px solid var(--line);border-radius:9px;text-align:center;font-size:11px;color:var(--muted);background:#fff}
+.step.active{background:var(--soft);border-color:#aab8a8;color:var(--ink);font-weight:700}.step.done{background:#f0f3ee;color:var(--accent)}
+.wordrow{display:grid;grid-template-columns:1fr 1.25fr auto;gap:9px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.wordrow:last-child{border:0}.prompt{font-weight:650}.translation{font-size:13px;color:var(--muted)}
+.answer{min-width:0}.feedback{font-size:12px;margin-top:5px}.correct{color:#3f7847}.incorrect{color:#a64d3e}
+.peekbox{margin-top:12px;padding:12px;border-radius:10px;background:var(--soft);font-size:13px}
+.footer{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--soft);padding:4px 8px;border-radius:20px;font-size:11px;color:var(--accent)}
+@media(max-width:600px){.wrap{padding:20px 13px 40px}.panel{padding:16px}.wordrow{grid-template-columns:1fr;gap:6px}.wordrow .answer{grid-row:2}.steps{gap:3px}.step{font-size:9px;padding:8px 1px}.top{margin-bottom:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">VOCABULARY FOLD</div><div class="tag">YOUR PERSONAL WORD TRAINER</div></div>
+  <h1>Запоминай слова<br>по своей системе.</h1>
+  <p class="sub">Восемь колонок, три повторения в каждом направлении и возможность подсмотреть, если слово вылетело из головы.</p>
+
+  <section id="setup" class="panel">
+    <h2>1. Создай свой список слов</h2>
+    <p class="hint">Вводи по одному слову на строку. Формат: английское слово — русский перевод. Можно вставить список из заметок.</p>
+    <textarea id="wordInput" placeholder="to figure out — выяснить, разобраться&#10;to run out of — закончиться&#10;to put off — откладывать"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button id="startBtn">Начать тренировку</button>
+      <button class="secondary" id="exampleBtn">Загрузить пример</button>
+    </div>
+    <p class="small" style="margin-top:12px">Слова и прогресс сохраняются в этом браузере на этом устройстве.</p>
+  </section>
+
+  <section id="study" class="panel hidden">
+    <div class="row" style="align-items:center">
+      <div><span class="chip" id="stageLabel">КОЛОНКА 1 ИЗ 8</span><h2 id="stageTitle" style="margin-top:9px">Первичная запись</h2></div>
+      <div style="text-align:right"><div id="stagePct" style="font-weight:700">0%</div><div class="small">прогресс этапа</div></div>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="steps" id="steps"></div>
+    <p class="hint" id="stageHint"></p>
+    <div id="wordList"></div>
+    <div class="footer">
+      <button class="secondary" id="backBtn">← Назад</button>
+      <div class="row" style="flex:0 1 auto">
+        <button class="ghost" id="peekAllBtn">Подсмотреть колонку</button>
+        <button id="nextBtn">Следующая колонка →</button>
+      </div>
+    </div>
+    <div id="peekAll" class="peekbox hidden"></div>
+  </section>
+
+  <section id="summary" class="panel hidden">
+    <span class="chip">ТРЕНИРОВКА ЗАВЕРШЕНА</span>
+    <h2 style="margin-top:12px">Восемь колонок пройдены.</h2>
+    <p id="summaryText" class="hint"></p>
+    <div id="summaryList"></div>
+    <div class="row" style="margin-top:18px">
+      <button id="againBtn">Повторить слова</button>
+      <button class="secondary" id="editBtn">Изменить список</button>
+    </div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const stageNames=[
+ ["Первичная запись · English","Выпиши английские слова и познакомься с ними. Это исходная колонка."],
+ ["Первичная запись · Русский","Выпиши русские значения. Теперь у тебя есть исходная пара для проверки."],
+ ["Повторение 1 · EN → RU","Переведи каждое английское слово на русский. При необходимости можно подсмотреть."],
+ ["Повторение 1 · RU → EN","Переведи каждое русское слово на английский."],
+ ["Повторение 2 · EN → RU","Ещё раз вспомни русский перевод без подсказки."],
+ ["Повторение 2 · RU → EN","Ещё раз восстанови английское слово по русскому."],
+ ["Повторение 3 · EN → RU","Последняя проверка в направлении English → Russian."],
+ ["Повторение 3 · RU → EN","Финальная проверка: русский → английский."]
+];
+let words=[], stage=0, answers={}, peeked={};
+function parseWords(raw){
+ return raw.split(/\n/).map(x=>x.trim()).filter(Boolean).map(line=>{
+  let match=line.match(/^(.+?)\s+[—–-]\s+(.+)$/);
+  if(match)return {en:match[1].trim(),ru:match[2].trim()};
+  let tabIndex=line.indexOf("\t");
+  if(tabIndex>=0)return {en:line.slice(0,tabIndex).trim(),ru:line.slice(tabIndex+1).trim()};
+  return null;
+ }).filter(x=>x&&x.en&&x.ru);
+}
+function save(){try{localStorage.setItem("vf_state",JSON.stringify({words,stage,answers,peeked}))}catch(e){}}
+function load(){try{let s=JSON.parse(localStorage.getItem("vf_state")||"null");if(s&&s.words){words=s.words;stage=s.stage||0;answers=s.answers||{};peeked=s.peeked||{};return true}}catch(e){}return false}
+function key(s,i){return s+"_"+i}
+function sourceFor(s,w){return s===2||s===4||s===6?w.en:s===3||s===5||s===7?w.ru:(s===0?w.en:w.ru)}
+function targetFor(s,w){return s===2||s===4||s===6?w.ru:s===3||s===5||s===7?w.en:(s===0?w.en:w.ru)}
+function norm(x){
+ return (x||"").toLowerCase().trim()
+  .split(/[,;\/]+/)
+  .map(part=>part.trim().replace(/[.!?:]/g,"").replace(/\s+/g," "))
+  .filter(Boolean)
+  .sort()
+  .join(" | ");
+}
+function render(){
+ $("setup").classList.add("hidden");$("summary").classList.add("hidden");$("study").classList.remove("hidden");
+ $("stageLabel").textContent=`КОЛОНКА ${stage+1} ИЗ 8`;
+ $("stageTitle").textContent=stageNames[stage][0];
+ $("stageHint").textContent=stageNames[stage][1];
+ $("steps").innerHTML=stageNames.map((x,i)=>`<div class="step ${i===stage?'active':i<stage?'done':''}">${i+1}</div>`).join("");
+ let completed=words.filter((w,i)=>answers[key(stage,i)]!==undefined&&answers[key(stage,i)]!=="").length;
+ let pct=Math.round(completed/words.length*100);$("stagePct").textContent=pct+"%";$("bar").style.width=pct+"%";
+ $("wordList").innerHTML=words.map((w,i)=>{
+  let prompt=sourceFor(stage,w), val=answers[key(stage,i)]||"", initial=stage<2;
+  let feedback="";
+  if(stage>=2&&val){let ok=norm(val)===norm(targetFor(stage,w));feedback=`<div class="feedback ${ok?'correct':'incorrect'}">${ok?'✓ Верно':'Ответ записан. Сверь с правильным вариантом при проверке.'}</div>`}
+  let previous = stage >= 2 ? targetFor(stage,w) : "";
+  let hintBtn=stage>=2?`<button class="ghost" style="padding:7px 10px" onclick="peek(${i})">Подсмотреть предыдущую колонку</button>`:"";
+  let hint=peeked[key(stage,i)]?`<div class="peekbox">Подсказка · правильный ответ: <b>${escapeHtml(previous)}</b></div>`:"";
+  let answerField = stage < 2
+    ? `<div class="answer small">${stage===0?'Запомни английское слово':'Запомни русский перевод'}</div>`
+    : `<div class="answer"><input value="${escapeAttr(val)}" placeholder="Введи свой ответ" oninput="setAnswer(${i},this.value)">${feedback}${hint}</div>`;
+  return `<div class="wordrow"><div><div class="prompt">${escapeHtml(prompt)}</div><div class="translation">${stage<2?(stage===0?'Колонка 1 · English':'Колонка 2 · Русский'):'Переведи слово'}</div></div>${answerField}<div>${hintBtn}</div></div>`;
+ }).join("");
+ $("backBtn").disabled=stage===0;$("nextBtn").textContent=stage===7?"Завершить →":"Следующая колонка →";
+ $("peekAll").classList.add("hidden");
+}
+function setAnswer(i,v){answers[key(stage,i)]=v;save();let row=$("wordList").children[i];let fb=row.querySelector(".feedback");if(stage>=2){let ok=norm(v)===norm(targetFor(stage,words[i]));if(v.trim()){if(!fb){fb=document.createElement("div");fb.className="feedback";row.querySelector(".answer").appendChild(fb)}fb.className="feedback "+(ok?"correct":"incorrect");fb.textContent=ok?"✓ Верно":"Пока не совпадает";}else if(fb)fb.remove()}let c=words.filter((w,j)=>answers[key(stage,j)]!==undefined&&answers[key(stage,j)]!=="").length;$("stagePct").textContent=Math.round(c/words.length*100)+"%";$("bar").style.width=Math.round(c/words.length*100)+"%"}
+function peek(i){peeked[key(stage,i)]=true;save();render()}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escapeAttr(s){return escapeHtml(s)}
+function showSummary(){
+ $("study").classList.add("hidden");$("summary").classList.remove("hidden");
+ let total=0,correct=0;
+ $("summaryList").innerHTML=words.map((w,i)=>{
+  let hits=0,tries=0;for(let s=2;s<8;s++){let a=answers[key(s,i)];if(a){tries++;if(norm(a)===norm(targetFor(s,w)))hits++}}
+  total+=tries;correct+=hits;
+  return `<div class="wordrow"><div><b>${escapeHtml(w.en)}</b><div class="translation">${escapeHtml(w.ru)}</div></div><div>${hits} из 6 совпадений</div><div class="chip">${hits>=5?'Уверенно':hits>=3?'Повторить':'Закрепить'}</div></div>`
+ }).join("");
+ $("summaryText").textContent=`Правильных ответов: ${correct} из ${total}. Результат показывает совпадение с точным вариантом написания.`;
+ save();
+}
+$("startBtn").onclick=()=>{
+ let parsed=parseWords($("wordInput").value);
+ if(!parsed.length){alert("Добавь слова в формате: английское слово — русский перевод.");return}
+ words=parsed;stage=0;answers={};peeked={};save();render();
+};
+$("exampleBtn").onclick=()=>$("wordInput").value="to figure out — выяснить, разобраться\nto run out of — закончиться\n to put off — откладывать\nlook after — присматривать за\npick up — забрать, подобрать";
+$("nextBtn").onclick=()=>{if(stage<7){stage++;save();render()}else showSummary()};
+$("backBtn").onclick=()=>{if(stage>0){stage--;render()}};
+$("peekAllBtn").onclick=()=>{
+ let box=$("peekAll");box.classList.toggle("hidden");
+ let label=`Подсказки · правильные ответы для колонки ${stage+1}`;
+ box.innerHTML="<b>"+label+"</b><br>"+words.map((w,i)=>{
+   return `${escapeHtml(targetFor(stage,w))}`;
+ }).join("<br>");
+};
+$("againBtn").onclick=()=>{stage=0;answers={};peeked={};save();render()};
+$("editBtn").onclick=()=>{$("summary").classList.add("hidden");$("setup").classList.remove("hidden");$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("\n")};
+if(load()){$("wordInput").value=words.map(w=>w.en+" — "+w.ru).join("\n");render()}
+</script>
+</body></html>
